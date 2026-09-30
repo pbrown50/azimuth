@@ -1,0 +1,32 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# In Render: New + > Blueprint > pick this repo. Render asks for every
+# `sync: false` value on first deploy; nothing secret is stored in this file.
+services:
+  - type: web
+    name: azimuth
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: pip install -r requirements.txt
+    # No --proxy-headers: trusting X-Forwarded-For from "*" lets clients spoof their IP.
+    # The app reads CLIENT_IP_HEADER (set below) for rate limiting instead.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: westpoint.edu,army.mil
+      - key: CLIENT_IP_HEADER    # Render sits behind Cloudflare, which overwrites this header
+        value: CF-Connecting-IP
+      - key: DATABASE_URL        # Neon connection string (postgresql://...?sslmode=require)
+        sync: false
+      - key: APP_URL             # e.g. https://azimuth.onrender.com (no trailing slash)
+        sync: false
+      - key: RESEND_API_KEY      # from resend.com > API Keys
+        sync: false
+      - key: EMAIL_FROM          # e.g. Azimuth <no-reply@yourdomain.com> (domain verified in Resend)
+        sync: false

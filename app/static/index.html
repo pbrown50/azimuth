@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Azimuth</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%232f5d50'/%3E%3Cpath d='M12 4.5 14.4 12 12 19.5 9.6 12Z' fill='white' transform='rotate(35 12 12)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+  <template id="logoTpl">
+    <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <g transform="rotate(35 12 12)">
+        <path d="M12 4.5 14.4 12H9.6Z" fill="currentColor"/>
+        <path d="M12 19.5 9.6 12h4.8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </template>
+
+  <div id="banner" class="banner banner-u">UNCLASSIFIED — Do not enter classified information</div>
+
+  <!-- ============ Log in / sign up ============ -->
+  <section id="authView" class="auth" hidden>
+    <div class="auth-card">
+      <span class="logo logo-lg"></span>
+      <h1 class="auth-title">Azimuth</h1>
+      <p class="auth-tag">Find your bearing.</p>
+
+      <div class="auth-tabs" role="tablist" data-show="login signup">
+        <button type="button" class="auth-tab active" data-go="login" role="tab" aria-selected="true">Log in</button>
+        <button type="button" class="auth-tab" data-go="signup" role="tab" aria-selected="false">Sign up</button>
+      </div>
+
+      <form id="loginForm" class="auth-form" data-show="login" novalidate>
+        <label>Email
+          <input name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="254">
+        </label>
+        <label>Password
+          <input name="password" type="password" autocomplete="current-password" required maxlength="128">
+        </label>
+        <button type="button" class="link-btn right" data-go="forgot">Forgot password?</button>
+        <button type="submit" class="btn-primary wide">Log in</button>
+      </form>
+
+      <form id="signupForm" class="auth-form" data-show="signup" novalidate hidden>
+        <label>Name <span class="opt">(optional)</span>
+          <input name="displayName" autocomplete="name" maxlength="40">
+        </label>
+        <label>Email
+          <input name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="254">
+        </label>
+        <label>Password <span class="opt">(8+ characters)</span>
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        </label>
+        <label>Confirm password
+          <input name="confirm" type="password" autocomplete="new-password" required maxlength="128">
+        </label>
+        <button type="submit" class="btn-primary wide">Create account</button>
+      </form>
+
+      <form id="forgotForm" class="auth-form" data-show="forgot" novalidate hidden>
+        <p class="auth-help">Enter your email and we'll send you a link to reset your password.</p>
+        <label>Email
+          <input name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="254">
+        </label>
+        <button type="submit" class="btn-primary wide">Send reset link</button>
+        <button type="button" class="link-btn" data-go="login">Back to log in</button>
+      </form>
+
+      <form id="resetForm" class="auth-form" data-show="reset" novalidate hidden>
+        <p class="auth-help">Choose a new password for your account.</p>
+        <label>New password <span class="opt">(8+ characters)</span>
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        </label>
+        <label>Confirm new password
+          <input name="confirm" type="password" autocomplete="new-password" required maxlength="128">
+        </label>
+        <button type="submit" class="btn-primary wide">Set new password</button>
+      </form>
+
+      <div class="auth-panel" data-show="verify" hidden>
+        <p class="auth-help">Confirm your email address to finish signing up.</p>
+        <button type="button" id="verifyBtn" class="btn-primary wide">Confirm email</button>
+      </div>
+
+      <div class="auth-panel" data-show="sent" hidden>
+        <div class="sent-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        </div>
+        <p id="sentText" class="auth-help"></p>
+        <p class="auth-hint">Don't see it? Check your spam or junk folder.</p>
+        <button type="button" id="resendBtn" class="btn-ghost wide">Resend email</button>
+        <button type="button" class="link-btn" data-go="login">Back to log in</button>
+      </div>
+
+      <div id="authError" class="form-error" role="alert" aria-live="polite"></div>
+      <button type="button" id="unverifiedResend" class="link-btn" hidden>Resend confirmation email</button>
+      <div id="authInfo" class="form-info" role="status" aria-live="polite"></div>
+      <p class="auth-note">Not approved for classified information, CUI, or PII. Chats that contain PII or CUI are never saved.</p>
+    </div>
+  </section>
+
+  <!-- ============ App ============ -->
+  <div id="appView" class="app" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar">
+      <div class="sb-top">
+        <a href="/" id="brandLink" class="sb-brand"><span class="logo"></span>Azimuth</a>
+        <button type="button" id="collapseBtn" class="icon-btn" title="Close sidebar (Ctrl+B)" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+      </div>
+
+      <button type="button" id="newChatBtn" class="sb-new" title="New chat (Ctrl+Shift+O)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New chat
+      </button>
+
+      <div class="sb-search">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" type="search" placeholder="Search chats" aria-label="Search chats" title="Search (Ctrl+K)">
+      </div>
+
+      <nav id="chatList" class="sb-list" aria-label="Chat history"></nav>
+
+      <div class="sb-user">
+        <button type="button" id="userBtn" class="user-btn" aria-haspopup="menu">
+          <span id="avatar" class="avatar"></span>
+          <span id="userName" class="user-name"></span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+        </button>
+        <div id="userMenu" class="menu user-menu" role="menu" hidden>
+          <div id="userHandle" class="menu-head"></div>
+          <button type="button" data-action="settings" role="menuitem">Settings</button>
+          <button type="button" data-action="logout" role="menuitem">Log out</button>
+        </div>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div id="main" class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="openSidebarBtn" class="icon-btn only-collapsed" title="Open sidebar (Ctrl+B)" aria-label="Open sidebar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          </button>
+          <button type="button" id="topNewChat" class="icon-btn only-collapsed" title="New chat (Ctrl+Shift+O)" aria-label="New chat">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <div id="chatTitle" class="chat-title"></div>
+        </div>
+        <div class="controls">
+          <div id="workspaceSeg" class="seg" role="group" aria-label="Workspace">
+            <button type="button" data-ws="personal" class="active">Personal</button>
+            <button type="button" data-ws="official">Official</button>
+          </div>
+          <span id="label" class="badge badge-unrestricted" title="Session sensitivity (only escalates)">Unrestricted</span>
+        </div>
+      </header>
+
+      <main id="thread" class="thread" aria-live="polite"></main>
+      <button type="button" id="toBottom" class="to-bottom" aria-label="Scroll to bottom" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </button>
+
+      <form id="composer" class="composer">
+        <div class="composer-box">
+          <div id="attachments" class="attachments" hidden></div>
+          <textarea id="input" rows="1" placeholder="How can I help you today?" maxlength="8000" aria-label="Message"></textarea>
+          <div class="composer-row">
+            <button type="button" id="attachBtn" class="icon-btn" title="Attach text files" aria-label="Attach files">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+            </button>
+            <input type="file" id="fileInput" multiple hidden
+                   accept=".txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.log,.sql,text/*">
+            <button type="submit" id="sendBtn" class="send" aria-label="Send message"></button>
+          </div>
+        </div>
+        <p class="disclaimer">Azimuth can make mistakes. Verify important information. Never enter classified information.</p>
+      </form>
+    </div>
+
+    <div id="itemMenu" class="menu item-menu" role="menu" hidden></div>
+  </div>
+
+  <!-- ============ Dialogs ============ -->
+  <dialog id="settingsDialog" class="dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2>Settings</h2>
+        <button value="close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <section class="setting">
+        <h3>Account</h3>
+        <p id="settingsUser" class="muted"></p>
+      </section>
+      <section class="setting">
+        <h3>Appearance</h3>
+        <div class="theme-options" role="radiogroup" aria-label="Theme">
+          <label><input type="radio" name="theme" value="system"> System</label>
+          <label><input type="radio" name="theme" value="light"> Light</label>
+          <label><input type="radio" name="theme" value="dark"> Dark</label>
+        </div>
+      </section>
+      <section class="setting">
+        <h3>Keyboard shortcuts</h3>
+        <dl class="shortcuts">
+          <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd></dt><dd>New chat</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Search chats</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>B</kbd></dt><dd>Toggle sidebar</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Stop response</dd>
+          <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>New line</dd>
+        </dl>
+      </section>
+      <section class="setting">
+        <h3>Data</h3>
+        <button type="button" id="deleteAllBtn" class="btn-danger">Delete all chats</button>
+      </section>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" class="dialog dialog-sm">
+    <form method="dialog">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmBody" class="muted"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn-ghost">Cancel</button>
+        <button value="ok" id="confirmOk" class="btn-danger">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

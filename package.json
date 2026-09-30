@@ -1,0 +1,10 @@
+{
+  "name": "azimuth-web",
+  "private": true,
+  "type": "module",
+  "description": "Frontend unit tests for Azimuth (no dependencies; uses Node's built-in test runner).",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage \"tests/*.test.js\""
+  }
+}

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local data and secrets
+data/
+*.db
+.env
+.env.*
+!.env.example
+
+# Local dev test account (browser-only prototype)
+tests/fixtures/dev-account.json
+
+# Node / OS / editors
+node_modules/
+coverage/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
