@@ -24,24 +24,33 @@ pytest tests_py      # backend: auth, sessions, conversations, PII/CUI storage r
 npm test             # frontend units (Node 20+, no dependencies)
 ```
 
-## Deploy (Render + Neon + Resend)
+## Deploy (Render + Neon + Gmail)
 
-You need three free accounts; each takes a few minutes. Nothing secret goes in the repo.
+Live site: https://azimuth-upkj.onrender.com. Nothing secret goes in the repo.
 
 1. **Neon (database)** — https://neon.tech → New project → copy the connection string
    (`postgresql://…?sslmode=require`).
-2. **Resend (email)** — https://resend.com → Domains → add a domain you control and
-   add the DNS records it shows (verification needs a real domain; the sandbox sender
-   `onboarding@resend.dev` only delivers to your own Resend login email). Then API Keys → create key.
+2. **Gmail (email)** — Render's free plan blocks SMTP, so the app sends through the
+   Gmail API over HTTPS. One-time setup in https://console.cloud.google.com:
+   1. Create a project → APIs & Services → Library → enable **Gmail API**.
+   2. OAuth consent screen → External → fill in the app name and your email → add
+      yourself as a test user → then **Publish app** (in "Testing" status Google
+      expires the token after 7 days; the unverified-app warning is fine for your own account).
+   3. Credentials → Create credentials → OAuth client ID → **Desktop app** → copy the ID and secret.
+   4. Run `python scripts/gmail_token.py`, sign in with the Gmail account that should
+      send the emails, and copy the three `GMAIL_*` values it prints.
+
+   (Alternative: Resend with a verified domain — set `RESEND_API_KEY` instead of `GMAIL_*`.
+   Its sandbox sender `onboarding@resend.dev` only delivers to your own Resend login email.)
 3. **GitHub** — push this folder to a (private is fine) GitHub repository.
 4. **Render (hosting)** — https://render.com → New + → Blueprint → select the repo.
    Render reads `render.yaml` and asks for:
    | Variable | Value |
    |---|---|
    | `DATABASE_URL` | Neon connection string |
-   | `APP_URL` | `https://<service-name>.onrender.com` (shown after first deploy; update it, then redeploy) |
-   | `RESEND_API_KEY` | Resend API key |
-   | `EMAIL_FROM` | `Azimuth <no-reply@your-verified-domain>` |
+   | `APP_URL` | `https://azimuth-upkj.onrender.com` (Render adds a suffix to the name; use the URL it shows) |
+   | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | From step 2 |
+   | `EMAIL_FROM` | `Azimuth <the-gmail-address-you-authorized>` |
 
    `ALLOWED_EMAIL_DOMAINS` defaults to `westpoint.edu,army.mil` (subdomains included);
    change it in Render → Environment. Every push to the repo redeploys automatically.
@@ -51,13 +60,15 @@ Free Render instances sleep after 15 minutes idle; the first visit afterwards ta
 ## Layout
 
 ```
+scripts/
+  gmail_token.py    One-time Gmail authorization; prints the GMAIL_* values
 app/
   main.py           App factory, security headers, same-origin check, /api/chat (SSE)
   auth.py           Sign up, email verification, login/logout, forgot/reset password
   conversations.py  Per-user chat storage API; refuses to store PII/CUI chats
   db.py             SQLAlchemy models (SQLite locally, Postgres in production)
   security.py       scrypt password hashing, tokens, rate limiter
-  emailer.py        Resend or console email backend + templates
+  emailer.py        Gmail API, Resend, or console email backend + templates
   labels.py         Sticky per-user conversation sensitivity labels
   config.py         Environment settings
   policy.py         Data policy gate (sticky, fail-closed)

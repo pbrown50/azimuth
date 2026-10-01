@@ -37,9 +37,16 @@ class Settings:
     # Header a trusted edge proxy overwrites with the real client IP (e.g. Cloudflare's
     # CF-Connecting-IP on Render). Unset locally: use the socket peer address.
     client_ip_header: str | None = None
+    # Gmail API over HTTPS (Render's free plan blocks SMTP ports). Create the refresh
+    # token once with scripts/gmail_token.py; all three must be set to use Gmail.
+    gmail_client_id: str | None = None
+    gmail_client_secret: str | None = None
+    gmail_refresh_token: str | None = None
 
     @property
     def email_backend(self) -> str:
+        if self.gmail_client_id and self.gmail_client_secret and self.gmail_refresh_token:
+            return "gmail"
         return "resend" if self.resend_api_key else "console"
 
 
@@ -53,4 +60,7 @@ def load_settings() -> Settings:
         resend_api_key=env.get("RESEND_API_KEY") or None,
         email_from=env.get("EMAIL_FROM", "Azimuth <onboarding@resend.dev>"),
         client_ip_header=env.get("CLIENT_IP_HEADER") or None,
+        gmail_client_id=env.get("GMAIL_CLIENT_ID") or None,
+        gmail_client_secret=env.get("GMAIL_CLIENT_SECRET") or None,
+        gmail_refresh_token=env.get("GMAIL_REFRESH_TOKEN") or None,
     )

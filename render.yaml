@@ -26,7 +26,14 @@ services:
         sync: false
       - key: APP_URL             # e.g. https://azimuth.onrender.com (no trailing slash)
         sync: false
-      - key: RESEND_API_KEY      # from resend.com > API Keys
+      # Email: Gmail API (used when all three GMAIL_* are set; run scripts/gmail_token.py once)
+      - key: GMAIL_CLIENT_ID
         sync: false
-      - key: EMAIL_FROM          # e.g. Azimuth <no-reply@yourdomain.com> (domain verified in Resend)
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: EMAIL_FROM          # Gmail: Azimuth <you@gmail.com>; Resend: a sender on a verified domain
+        sync: false
+      - key: RESEND_API_KEY      # optional alternative to Gmail, from resend.com > API Keys
         sync: false
