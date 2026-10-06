@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import auth, conversations, labels, orchestrator
+from . import auth, conversations, labels, orchestrator, providers
 from .config import Settings, load_settings
 from .db import Conversation, User, get_db, make_engine, make_sessionmaker
 from .policy import gate
@@ -65,6 +65,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
     app.state.limiter = RateLimiter()
+    app.state.genai_client_factory = None  # tests substitute a fake GenAI.mil transport
+    log = logging.getLogger("azimuth")
+    for provider in providers.live(settings).values():
+        log.info("%s: live (%s at %s)", provider.label, provider.model, urlparse(provider.base_url).hostname)
+    if not settings.genai_mil_enabled and settings.genai_mil_api_key:
+        log.warning("GenAI.mil: key present but disabled on this hosted deploy "
+                    "(set GENAI_MIL_ALLOW_HOSTED=true only after approval)")
+    if not providers.live(settings):
+        log.info("No model configured (set STARK_API_KEY and/or OLLAMA_MODEL); using mock answers")
 
     app.include_router(auth.router)
     app.include_router(conversations.router)
@@ -118,7 +127,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         async def stream():
             try:
-                async for event in orchestrator.run(req.message, result):
+                async for event in orchestrator.run(req.message, result, settings,
+                                                    app.state.genai_client_factory):
                     yield f"data: {json.dumps(event)}\n\n"
             except Exception:
                 logging.getLogger("azimuth").exception("chat stream failed")

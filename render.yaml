@@ -37,3 +37,13 @@ services:
         sync: false
       - key: RESEND_API_KEY      # optional alternative to Gmail, from resend.com > API Keys
         sync: false
+      # GenAI.mil. The public site only processes Unrestricted chats (Official/PII/CUI are
+      # refused before any model call). GenAI.mil stays off until GENAI_MIL_ALLOW_HOSTED=true.
+      - key: HOSTED_MAX_LABEL
+        value: unrestricted
+      - key: GENAI_MIL_MODEL
+        value: gemini-3.8-flash
+      - key: STARK_API_KEY       # your GenAI.mil API key; enter it in the Render dashboard
+        sync: false
+      - key: GENAI_MIL_ALLOW_HOSTED   # set to true only once you're cleared to use the key here
+        sync: false
