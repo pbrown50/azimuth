@@ -17,6 +17,31 @@ Open http://localhost:8000 and sign up. Locally no configuration is needed:
 data goes to SQLite in `data/`, any email domain can register, and emails are
 **printed to the server console** — copy the confirmation link from there.
 
+### Connect GenAI.mil (local)
+
+1. Create `.env` in this folder (git-ignored) containing only your key:
+   `STARK_API_KEY=<your GenAI.mil API key>`
+2. Start with the env file: `uvicorn app.main:app --reload --env-file .env`
+3. The server log says `GenAI.mil: live (gemini-2.5-flash ...)`. Chats now stream real answers;
+   change the model with `GENAI_MIL_MODEL`.
+
+The hosted site ignores the key (Render sets `RENDER=true`) unless `GENAI_MIL_ALLOW_HOSTED=true`.
+Leave that off until your security manager approves: chats would pass through Render and Neon,
+which are not accredited for the CUI/PII that the policy gate routes to GenAI.mil.
+Search is still a placeholder, so live answers show no sources.
+
+### Connect Ollama (local)
+
+1. Install Ollama (ollama.com or `winget install Ollama.Ollama`) and pull a model:
+   `ollama pull qwen2.5:7b`
+2. Add `OLLAMA_MODEL=qwen2.5:7b` to `.env` and restart; the log says `Ollama: live (...)`.
+
+Routing: the policy gate allows Ollama for **Unrestricted** chats only. With GenAI.mil also
+configured, simple asks (summarize, define, rewrite, "what is", shorten) go to Ollama and
+everything else to GenAI.mil; Official/PII/CUI chats always go to GenAI.mil. With Ollama alone,
+sensitive chats are refused rather than sent. The first answer after ~5 idle minutes is slow
+while Ollama loads the model into memory.
+
 ## Test
 
 ```bash
@@ -51,6 +76,13 @@ Live site: https://azimuth-upkj.onrender.com. Nothing secret goes in the repo.
    | `APP_URL` | `https://azimuth-upkj.onrender.com` (Render adds a suffix to the name; use the URL it shows) |
    | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | From step 2 |
    | `EMAIL_FROM` | `Azimuth <the-gmail-address-you-authorized>` |
+
+   | `STARK_API_KEY` | Your GenAI.mil API key (optional) |
+   | `GENAI_MIL_ALLOW_HOSTED` | `true` to let the public site call GenAI.mil; leave unset until you're cleared |
+
+   The public site answers **Unrestricted chats only** (`HOSTED_MAX_LABEL=unrestricted`):
+   Official, PII, and CUI chats are refused before any model is called, so that data never
+   passes through Render or Neon. Ollama is local-only (the free instance can't run a model).
 
    `ALLOWED_EMAIL_DOMAINS` defaults to `westpoint.edu,army.mil` (subdomains included);
    change it in Render → Environment. Every push to the repo redeploys automatically.
@@ -106,7 +138,7 @@ cookies plus an Origin check against CSRF; CSP, no-referrer, and frame-deny head
 
 ## Next steps
 
-1. Replace `call_model()` in `orchestrator.py` with real provider adapters (LiteLLM recommended)
+1. ~~GenAI.mil~~ and ~~Ollama~~ done (`providers.py`); add Anthropic the same way
 2. Send conversation history to `/api/chat` so follow-ups have context
 3. Replace `search()` with an approved search API + RAG store; `plan()` with the GenAI.mil planner
 4. Add Presidio + a GenAI.mil semantic classifier to `policy.py`
