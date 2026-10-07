@@ -293,3 +293,13 @@ def test_model_without_team_access_is_explained():
 def test_user_messages_hide_config_names():
     events = events_for("hi", settings(), FakeGenAI(status=401, body=b"{}"))
     assert "STARK_API_KEY" not in events[-2]["text"] and ".env" not in events[-2]["text"]
+
+
+def test_gateway_errors_without_json_are_logged_with_body_and_headers(caplog):
+    caplog.set_level(logging.WARNING)
+    body = b"<html><body><h1>503 Service Unavailable</h1>upstream connect error</body></html>"
+    fake = FakeGenAI(status=503, body=body, content_type="text/html")
+    with pytest.raises(providers.ModelError, match="HTTP 503"):
+        collect(providers.stream_chat(gm(), "hi", fake.factory))
+    assert "body: 503 Service Unavailable upstream connect error" in caplog.text
+    assert "content-type=text/html" in caplog.text and KEY not in caplog.text

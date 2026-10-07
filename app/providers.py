@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Callable
 from urllib.parse import urlsplit
@@ -142,17 +143,31 @@ async def _error_reason(resp: httpx.Response, api_key: str | None) -> str:
         data += chunk
         if len(data) >= MAX_ERROR_BODY_BYTES:
             break
+    raw = bytes(data[:MAX_ERROR_BODY_BYTES]).decode("utf-8", errors="replace")
     try:
-        error = json.loads(bytes(data[:MAX_ERROR_BODY_BYTES]).decode("utf-8")).get("error") or {}
+        error = json.loads(raw).get("error") or {}
         if isinstance(error, str):
             reason = error
         else:
             reason = " ".join(str(error.get(k, "")) for k in ("message", "unlock_url") if error.get(k))
     except (ValueError, AttributeError):
         reason = ""
+    if not reason and raw.strip():
+        # Gateways often answer with plain text or an HTML page instead of JSON.
+        text = " ".join(re.sub(r"<[^>]+>", " ", raw).split())
+        reason = f"body: {text[:200]}"
     if api_key:
         reason = reason.replace(api_key, "[key]")
     return reason[:300]
+
+
+DIAGNOSTIC_HEADERS = ("content-type", "server", "x-request-id", "via", "retry-after")
+
+
+def _response_details(resp: httpx.Response) -> str:
+    """Headers that show which hop answered (e.g. an edge gateway vs. the API), for logs only."""
+    found = [f"{h}={resp.headers[h][:80]}" for h in DIAGNOSTIC_HEADERS if h in resp.headers]
+    return ", ".join(found) or "no diagnostic headers"
 
 
 def _texts(p: Provider, payload: Any) -> tuple[list[str], bool]:
@@ -213,8 +228,8 @@ async def _stream(p: Provider, prompt: str, client_factory: ClientFactory) -> As
         async with client.stream("POST", url, json=body, headers=headers) as resp:
             if resp.status_code != 200:
                 reason = await _error_reason(resp, p.api_key)
-                log.warning("%s HTTP %s (model %s; %s): %s", p.label, resp.status_code, p.model,
-                            p.admin_hint, reason or "no reason given")
+                log.warning("%s HTTP %s (model %s; %s): %s [%s]", p.label, resp.status_code, p.model,
+                            p.admin_hint, reason or "no reason given", _response_details(resp))
                 raise ModelError(_status_message(p, resp.status_code, reason))
             deadline = _Deadline(p)
             if "text/event-stream" not in resp.headers.get("content-type", ""):
