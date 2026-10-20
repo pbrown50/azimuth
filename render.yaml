@@ -47,3 +47,10 @@ services:
         sync: false
       - key: GENAI_MIL_ALLOW_HOSTED   # set to true only once you're cleared to use the key here
         sync: false
+      # Claude (Anthropic API) answers Unrestricted chats on the public site.
+      - key: ANTHROPIC_API_KEY   # from console.anthropic.com; enter it in the Render dashboard
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-5-5
+      - key: ANTHROPIC_EFFORT    # low | medium | high | xhigh | max (low = faster, cheaper chat)
+        value: low

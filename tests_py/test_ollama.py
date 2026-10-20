@@ -15,7 +15,7 @@ from app.config import Settings, _ollama_url, load_settings
 from app.policy import gate
 
 from conftest import make_client, register
-from test_genai_mil import KEY, FakeGenAI, collect, sse
+from test_genai_mil import KEY, FakeGenAI, answers, collect, sse
 
 MODEL = "qwen2.5:7b"
 
@@ -114,7 +114,7 @@ def test_plain_http_to_a_remote_host_is_refused_even_if_constructed_directly():
 def test_simple_unrestricted_questions_go_to_ollama():
     router = Router()
     events = run("Summarize the purpose of an AAR", both(), router)
-    assert answer(events) == "From Ollama" and len(router.genai.requests) == 0
+    assert answer(events) == "From Ollama" and answers(router.genai) == []
     plan = next(e for e in events if e["type"] == "plan")
     assert plan["steps"] == [{"task": "Draft answer", "route": "ollama"}]
 

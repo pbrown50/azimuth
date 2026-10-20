@@ -42,6 +42,19 @@ everything else to GenAI.mil; Official/PII/CUI chats always go to GenAI.mil. Wit
 sensitive chats are refused rather than sent. The first answer after ~5 idle minutes is slow
 while Ollama loads the model into memory.
 
+### Connect Claude (Anthropic API)
+
+1. Create an API key at console.anthropic.com and add `ANTHROPIC_API_KEY=sk-ant-...` to `.env`
+   (and to Render's Environment for the public site).
+2. Restart; the log says `Claude: live (claude-sonnet-5-5 at api.anthropic.com)`.
+
+Uses the official `anthropic` SDK with streaming and the server-side refusal fallback
+(`fallbacks: "default"`). Only **Unrestricted** chats go to Claude. Locally, code questions
+prefer Claude, simple asks Ollama, and the rest GenAI.mil; on Render (where GenAI.mil is
+blocked) Claude answers every Unrestricted chat. Defaults: `claude-sonnet-5-5` ($2/$10 per million
+tokens) at `ANTHROPIC_EFFORT=low`. For the cheapest option set `ANTHROPIC_MODEL=claude-haiku-4-5`
+($1/$5); for the strongest, `claude-opus-5-5` ($4/$20) with `ANTHROPIC_EFFORT=medium`.
+
 ## Test
 
 ```bash

@@ -56,6 +56,17 @@ class FakeGenAI:
         return httpx.AsyncClient(transport=httpx.MockTransport(self.handler))
 
 
+def is_planning(request: httpx.Request) -> bool:
+    """True for GenAI.mil's planning call (it carries the planner system prompt)."""
+    messages = json.loads(request.content).get("messages") or [{}]
+    return "task planner" in str(messages[0].get("content", ""))
+
+
+def answers(fake: "FakeGenAI") -> list[httpx.Request]:
+    """Requests that produce answers or steps, i.e. everything except planning."""
+    return [r for r in fake.requests if not is_planning(r)]
+
+
 def collect(agen) -> list:
     async def run():
         return [item async for item in agen]
@@ -97,8 +108,11 @@ def test_stream_chat_sends_openai_request_and_yields_text():
     assert req.headers["authorization"] == f"Bearer {KEY}"
     body = json.loads(req.content)
     assert body["model"] == "gemini-2.5-flash" and body["stream"] is True
-    assert body["messages"][0]["role"] == "system"
-    assert body["messages"][-1] == {"role": "user", "content": "What is mission command?"}
+    # GenAI.mil drops system messages, so Azimuth's instructions lead the user turn.
+    [message] = body["messages"]
+    assert message["role"] == "user" and message["content"].startswith(providers.SYSTEM_PROMPT)
+    assert message["content"].endswith("What is mission command?")
+    assert "response_format" not in body
 
 
 def test_non_streaming_json_reply_is_accepted():
@@ -167,7 +181,7 @@ def test_cui_chats_still_route_to_genai():
     fake = FakeGenAI()
     events = events_for("CUI summary for grid 18TWL1234567890", settings(), fake)
     assert next(e for e in events if e["type"] == "policy")["label"] == "cui"
-    assert len(fake.requests) == 1
+    assert len(answers(fake)) == 1
 
 
 def test_classified_markings_never_reach_genai():
@@ -199,7 +213,7 @@ def test_api_chat_streams_genai_answer(tmp_path, outbox):
     r = client.post("/api/chat", json={"session_id": CID, "message": "Radio check"})
     events = [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")]
     assert "".join(e["text"] for e in events if e["type"] == "token") == "Roger that."
-    assert json.loads(fake.requests[0].content)["messages"][-1]["content"] == "Radio check"
+    assert json.loads(fake.requests[0].content)["messages"][-1]["content"].endswith("Radio check")
 
 
 # --- hardening (security review) ---------------------------------------------------

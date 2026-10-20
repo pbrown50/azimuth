@@ -65,7 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
     app.state.limiter = RateLimiter()
-    app.state.genai_client_factory = None  # tests substitute a fake GenAI.mil transport
+    app.state.genai_client_factory = None      # tests substitute a fake HTTP transport
+    app.state.anthropic_client_factory = None  # tests substitute a fake Anthropic client
     log = logging.getLogger("azimuth")
     for provider in providers.live(settings).values():
         log.info("%s: live (%s at %s)", provider.label, provider.model, urlparse(provider.base_url).hostname)
@@ -128,7 +129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def stream():
             try:
                 async for event in orchestrator.run(req.message, result, settings,
-                                                    app.state.genai_client_factory):
+                                                    app.state.genai_client_factory,
+                                                    app.state.anthropic_client_factory):
                     yield f"data: {json.dumps(event)}\n\n"
             except Exception:
                 logging.getLogger("azimuth").exception("chat stream failed")

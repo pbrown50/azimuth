@@ -18,6 +18,8 @@ DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434/v1"
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 # Data labels a hosted deploy may process, least to most sensitive (mirrors policy.ORDER).
 HOSTED_LABELS = ("unrestricted", "official", "pii", "cui")
+DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5"   # $2/$10 per MTok; half of Opus 5.5
+ANTHROPIC_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
 def _database_url(raw: str | None) -> str:
@@ -57,6 +59,13 @@ def _ollama_url(raw: str | None) -> str:
         raise ValueError("OLLAMA_BASE_URL may use plain http:// only for this machine (127.0.0.1); "
                          "use https:// for a remote Ollama server.")
     return url
+
+
+def _anthropic_effort(raw: str | None) -> str:
+    effort = (raw or "low").strip().lower()
+    if effort not in ANTHROPIC_EFFORTS:
+        raise ValueError(f"ANTHROPIC_EFFORT must be one of {', '.join(ANTHROPIC_EFFORTS)}.")
+    return effort
 
 
 def _hosted_max_label(raw: str | None) -> str:
@@ -103,6 +112,16 @@ class Settings:
     def ollama_enabled(self) -> bool:
         return bool(self.ollama_model)
 
+    # Anthropic (Claude). Live when ANTHROPIC_API_KEY is set. The policy gate only routes
+    # Unrestricted chats to it; code questions prefer it when other providers are also live.
+    anthropic_api_key: str | None = field(default=None, repr=False)
+    anthropic_model: str = DEFAULT_ANTHROPIC_MODEL
+    anthropic_effort: str = "low"      # chat rarely needs more; low is faster and cheaper
+
+    @property
+    def anthropic_enabled(self) -> bool:
+        return bool(self.anthropic_api_key)
+
     @property
     def genai_mil_enabled(self) -> bool:
         return bool(self.genai_mil_api_key) and (not self.hosted or self.genai_mil_allow_hosted)
@@ -137,4 +156,7 @@ def load_settings() -> Settings:
         hosted_max_label=_hosted_max_label(env.get("HOSTED_MAX_LABEL")),
         ollama_model=env.get("OLLAMA_MODEL") or None,
         ollama_base_url=_ollama_url(env.get("OLLAMA_BASE_URL")),
+        anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
+        anthropic_model=env.get("ANTHROPIC_MODEL") or DEFAULT_ANTHROPIC_MODEL,
+        anthropic_effort=_anthropic_effort(env.get("ANTHROPIC_EFFORT")),
     )
