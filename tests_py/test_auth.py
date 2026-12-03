@@ -101,6 +101,7 @@ def test_password_reset_changes_password_and_signs_out_other_sessions(client, ou
     r = client.post("/api/auth/reset-password", json={"token": token_from(outbox[-1]), "password": "brand-new-pass"})
     assert r.status_code == 200
     assert client.cookies.get(SESSION_COOKIE) != other
+    client.cookies.clear()   # otherwise the new session cookie is sent too
     client.cookies.set(SESSION_COOKIE, other)
     assert client.get("/api/auth/me").status_code == 401   # old session revoked
     client.cookies.clear()
