@@ -1,0 +1,75 @@
+AZIMUTH — run it on your own computer
+=====================================
+
+Azimuth is an AI chat assistant for cadets and soldiers. It labels how sensitive
+each message is before deciding which AI model may see it.
+
+UNCLASSIFIED ONLY. Azimuth is a student project, not an official DoD system.
+Never enter classified information.
+
+
+1. START SETUP
+--------------
+  Windows:  Double-click  "Start Azimuth.bat"
+            (If Windows SmartScreen warns you, click "More info" > "Run anyway".)
+
+  macOS:    Right-click "Start Azimuth.command" > Open > Open.
+            (Right-click the first time only; macOS blocks unsigned files on a plain
+            double-click.) Or in Terminal:  bash start-azimuth.sh
+
+  Linux:    In a terminal in this folder:  ./start-azimuth.sh
+
+  A setup page opens in your browser. Keep the black terminal window open while
+  you use Azimuth; closing it stops Azimuth.
+
+  No Python? The launcher tells you. On Windows it can install Python for you.
+  Azimuth needs Python 3.11 or newer.
+
+
+2. FOLLOW THE FOUR STEPS ON THE PAGE
+------------------------------------
+  Check    confirms your computer is ready.
+  Install  downloads Azimuth's packages (about 60 MB) into a private ".venv" folder.
+  Connect  takes your own API keys. All optional; Test checks each one:
+             - Claude:    key from https://console.anthropic.com/settings/keys
+             - GenAI.mil: your GenAI.mil API key
+             - Ollama:    free local model; install from https://ollama.com/download
+           With no keys, Azimuth gives clearly marked demo answers.
+  Launch   starts Azimuth and opens it in your browser.
+
+
+3. CREATE YOUR ACCOUNT
+----------------------
+  Sign up with any email address. Running locally, Azimuth doesn't send email:
+  your confirmation link appears on the setup page's Launch step. Click it, then
+  log in.
+
+
+NEXT TIME
+---------
+  Double-click the same Start Azimuth file. Setup remembers everything and opens
+  at the Launch step.
+
+
+WHERE YOUR DATA LIVES
+---------------------
+  .env           your API keys. Private: never share, email, or commit this file.
+  data/          your account and chat history (SQLite).
+  .venv/         installed packages.
+  Delete the Azimuth folder to remove all of it.
+
+  What leaves your computer: messages you send go to the model the policy picks
+  (Anthropic for Claude, GenAI.mil, or nowhere for Ollama). Nothing else does.
+
+
+TROUBLESHOOTING
+---------------
+  Install failed          Check your internet connection. On a managed network you
+                          may need a proxy (set HTTPS_PROXY), then click Try again.
+  "rejected this key"     The key is wrong, expired, or revoked. Paste it again.
+  Port in use             Close other local servers, then start again.
+  Ubuntu: venv error      sudo apt install python3-venv, then Try again.
+  Anything else           Open "Server log" on the Launch step for details.
+
+  Developers: see README.md for architecture, tests (pytest tests_py, and
+  python -m unittest discover onboarding/tests) and manual setup.

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="setup-token" content="{{TOKEN}}">
+  <title>Azimuth Setup</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%232f5d50'/%3E%3Cpath d='M12 4.5 14.4 12 12 19.5 9.6 12Z' fill='white' transform='rotate(35 12 12)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/onboard.css">
+  <script type="module" src="/static/onboard.js"></script>
+</head>
+<body>
+  <div class="banner">UNCLASSIFIED — Do not enter classified information</div>
+
+  <header class="top">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <g transform="rotate(35 12 12)">
+        <path d="M12 4.5 14.4 12H9.6Z" fill="currentColor"/>
+        <path d="M12 19.5 9.6 12h4.8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      </g>
+    </svg>
+    <div>
+      <div class="brand">Azimuth <span class="brand-sub">Setup</span></div>
+      <div class="tag">Find your bearing.</div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="rail" aria-label="Setup steps">
+      <ol id="steps">
+        <li><button data-step="0"><span class="num">1</span><span><b>Check</b><small>Your computer</small></span></button></li>
+        <li><button data-step="1"><span class="num">2</span><span><b>Install</b><small>Dependencies</small></span></button></li>
+        <li><button data-step="2"><span class="num">3</span><span><b>Connect</b><small>Your API keys</small></span></button></li>
+        <li><button data-step="3"><span class="num">4</span><span><b>Launch</b><small>Start chatting</small></span></button></li>
+      </ol>
+      <p class="rail-note">Everything stays on this computer. Your keys are saved only to
+        <code>.env</code> in the Azimuth folder.</p>
+    </nav>
+
+    <section class="panel">
+      <div id="loading" class="loading">Connecting to setup…</div>
+
+      <!-- Step 1: check -->
+      <div class="step" data-panel="0" hidden>
+        <h1>Welcome to Azimuth</h1>
+        <p class="lead">Azimuth is an AI chat assistant for cadets and soldiers. Before any model sees a message,
+          it labels how sensitive the message is, and the label decides which models are allowed to answer.
+          This setup gets it running on your computer in about five minutes.</p>
+        <ul class="checks" id="checks"></ul>
+        <div class="callout">
+          <b>What you'll need</b>
+          <ul>
+            <li>An internet connection, to download about 60 MB of packages.</li>
+            <li><i>Optional:</i> your own API keys for Claude (Anthropic) and/or GenAI.mil. You can skip them
+              and explore with clearly marked demo answers.</li>
+            <li><i>Optional:</i> <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Ollama</a>
+              for a free model that runs on your own machine.</li>
+          </ul>
+        </div>
+        <div class="actions"><button class="btn-primary" data-next>Continue</button></div>
+      </div>
+
+      <!-- Step 2: install -->
+      <div class="step" data-panel="1" hidden>
+        <h1>Install dependencies</h1>
+        <p class="lead">Setup creates a private Python environment in the <code>.venv</code> folder and downloads
+          Azimuth's packages into it. Nothing is installed system-wide, and deleting the Azimuth folder removes everything.</p>
+        <div class="status-row">
+          <span id="installPill" class="pill">Not installed</span>
+          <button id="installBtn" class="btn-primary">Install dependencies</button>
+        </div>
+        <pre id="installLog" class="log" hidden aria-live="polite"></pre>
+        <div class="actions">
+          <button class="btn-ghost" data-back>Back</button>
+          <button class="btn-primary" data-next id="installNext" disabled>Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 3: connect -->
+      <div class="step" data-panel="2" hidden>
+        <h1>Connect your models</h1>
+        <p class="lead">Add a key for each model you want. Every one is optional: with none, Azimuth gives demo answers.
+          Use <b>Test</b> to check a key before you save it.</p>
+
+        <form id="keysForm" class="cards" autocomplete="off">
+          <article class="card">
+            <header>
+              <div><h2>Claude</h2><span class="sub">Anthropic API · code and technical reasoning</span></div>
+              <span class="badge">Unrestricted chats only</span>
+            </header>
+            <label for="anthropicKey">API key</label>
+            <div class="key-row">
+              <input id="anthropicKey" type="password" spellcheck="false" placeholder="sk-ant-…">
+              <button type="button" class="btn-ghost sm" data-reveal="anthropicKey">Show</button>
+            </div>
+            <div class="saved" id="anthropicSaved" hidden>
+              <span></span><button type="button" class="link-btn" data-remove="ANTHROPIC_API_KEY">Remove</button>
+            </div>
+            <div class="grid2">
+              <div><label for="anthropicModel">Model</label><select id="anthropicModel"></select></div>
+              <div><label for="anthropicEffort">Effort <span class="hint">lower is faster and cheaper</span></label>
+                <select id="anthropicEffort"></select></div>
+            </div>
+            <div class="card-foot">
+              <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">Get a key at console.anthropic.com</a>
+              <button type="button" class="btn-ghost sm" data-test="anthropic">Test</button>
+            </div>
+            <p class="result" data-result="anthropic" hidden></p>
+          </article>
+
+          <article class="card">
+            <header>
+              <div><h2>GenAI.mil</h2><span class="sub">Gemini for Government · doctrine, policy, writing</span></div>
+              <span class="badge badge-strong">Official, PII, and CUI</span>
+            </header>
+            <label for="genaiKey">API key</label>
+            <div class="key-row">
+              <input id="genaiKey" type="password" spellcheck="false" placeholder="Your GenAI.mil key">
+              <button type="button" class="btn-ghost sm" data-reveal="genaiKey">Show</button>
+            </div>
+            <div class="saved" id="genaiSaved" hidden>
+              <span></span><button type="button" class="link-btn" data-remove="STARK_API_KEY">Remove</button>
+            </div>
+            <label for="genaiModel">Model <span class="hint">use one your team has access to</span></label>
+            <input id="genaiModel" type="text" spellcheck="false">
+            <div class="card-foot">
+              <span class="hint">The only model Azimuth lets see anything above Unrestricted.</span>
+              <button type="button" class="btn-ghost sm" data-test="genai">Test</button>
+            </div>
+            <p class="result" data-result="genai" hidden></p>
+          </article>
+
+          <article class="card">
+            <header>
+              <div><h2>Ollama</h2><span class="sub">Runs on your computer · quick definitions and rewording</span></div>
+              <span class="badge">Unrestricted chats only</span>
+            </header>
+            <label class="toggle"><input id="ollamaOn" type="checkbox"> Use a local model with Ollama</label>
+            <div id="ollamaFields">
+              <label for="ollamaModel">Model <span class="hint">qwen2.5:7b is a 4.7 GB download</span></label>
+              <input id="ollamaModel" type="text" spellcheck="false">
+              <div class="card-foot">
+                <a id="ollamaGet" href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Install Ollama</a>
+                <span class="foot-btns">
+                  <button type="button" class="btn-ghost sm" id="pullBtn" hidden>Download model</button>
+                  <button type="button" class="btn-ghost sm" data-test="ollama">Test</button>
+                </span>
+              </div>
+              <pre id="pullLog" class="log log-sm" hidden></pre>
+            </div>
+            <p class="result" data-result="ollama" hidden></p>
+          </article>
+        </form>
+
+        <p id="saveError" class="result result-error" hidden></p>
+        <div class="actions">
+          <button class="btn-ghost" data-back>Back</button>
+          <button class="btn-primary" id="saveBtn">Save and continue</button>
+        </div>
+      </div>
+
+      <!-- Step 4: launch -->
+      <div class="step" data-panel="3" hidden>
+        <h1>Launch Azimuth</h1>
+        <div class="launch">
+          <div class="launch-head">
+            <span id="serverPill" class="pill">Stopped</span>
+            <span id="serverUrl" class="muted"></span>
+          </div>
+          <div class="launch-btns">
+            <button id="launchBtn" class="btn-primary lg">Start Azimuth</button>
+            <a id="openBtn" class="btn-primary lg" href="#" target="_blank" rel="noopener" hidden>Open Azimuth ↗</a>
+            <button id="stopBtn" class="btn-ghost" hidden>Stop</button>
+          </div>
+          <p id="restartNote" class="result result-warn" hidden>You changed settings while Azimuth was running.
+            Stop and start it again to use them.</p>
+          <p id="launchError" class="result result-error" hidden></p>
+        </div>
+
+        <div class="callout">
+          <b>First time? Create your account</b>
+          <ol>
+            <li>Click <b>Open Azimuth</b> and choose <b>Sign up</b>. Any email address works locally.</li>
+            <li>Running locally, Azimuth doesn't send email. Your confirmation link shows up below; click it to finish.</li>
+            <li>Log in and start chatting. Your chats are stored only in this folder.</li>
+          </ol>
+        </div>
+
+        <div id="links" class="links">
+          <p class="muted" id="noLinks">Confirmation and password-reset links will appear here.</p>
+        </div>
+
+        <details class="log-wrap">
+          <summary>Server log</summary>
+          <pre id="serverLog" class="log"></pre>
+        </details>
+
+        <div class="actions">
+          <button class="btn-ghost" data-back>Change keys</button>
+          <button class="btn-ghost" id="quitBtn">Stop and quit setup</button>
+        </div>
+        <p class="muted small">Next time, double-click the <b>Start Azimuth</b> file again. Setup remembers your
+          settings and brings you straight here.</p>
+      </div>
+
+      <div class="step" data-panel="bye" hidden>
+        <h1>Setup closed</h1>
+        <p class="lead">Azimuth has stopped. You can close this tab. To use Azimuth again, double-click the
+          <b>Start Azimuth</b> file in the Azimuth folder.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

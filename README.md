@@ -194,6 +194,23 @@ sequenceDiagram
 
 ## Quick start
 
+### Easiest: the setup wizard
+
+Download the repository (**Code → Download ZIP**, or a release's `Azimuth-Local.zip`), unzip it, and
+double-click **`Start Azimuth.bat`** (Windows) or **`Start Azimuth.command`** (macOS; right-click → Open the
+first time). On Linux, run `./start-azimuth.sh`.
+
+A setup page opens in your browser and walks through four steps: it checks your computer, installs the
+dependencies into a private `.venv`, takes and tests your own API keys (all optional), and starts Azimuth.
+Running locally, Azimuth doesn't send email, so the wizard shows your account confirmation link itself.
+Next time, the same file opens straight to **Launch**. See [`START-HERE.txt`](START-HERE.txt) for details.
+
+The wizard (`onboarding/onboard.py`) uses only Python's standard library, binds to `127.0.0.1`, and writes
+your keys only to `.env` in the Azimuth folder. To build the download zip (secrets and local data excluded):
+`python scripts/build_zip.py`.
+
+### Manual setup
+
 You need Python 3.11. Node 22 is needed only for the frontend tests.
 
 ```bash
@@ -254,6 +271,7 @@ message to confirm. [`.env.example`](.env.example) documents the main settings.
 ```bash
 pytest tests_py     # backend
 npm test            # frontend, no packages to install
+python -m unittest discover onboarding/tests   # setup wizard (standard library only)
 ```
 
 | Suite | Result | What it covers |
