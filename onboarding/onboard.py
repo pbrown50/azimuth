@@ -40,12 +40,58 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
 UI_DIR = HERE / "ui"
-VENV_DIR = ROOT / ".venv"
-ENV_FILE = ROOT / ".env"
+
+
+def is_app_dir(path: Path) -> bool:
+    return (path / "app" / "main.py").is_file() and (path / "requirements.txt").is_file()
+
+
+def find_app_root(start: Path) -> Path:
+    """The folder holding app/ and requirements.txt: next to the launcher, nested, beside it, or above."""
+    candidates = [start, start / "Azimuth", start.parent]
+    try:
+        candidates += sorted(p for p in start.iterdir() if p.is_dir())
+        candidates += sorted(p for p in start.parent.iterdir() if p.is_dir() and p != start)
+    except OSError:
+        pass
+    return next((c for c in candidates if is_app_dir(c)), start)
+
+
+def user_home() -> Path:
+    """Per-user app data folder, outside the (possibly read-only, synced, or shared) Azimuth folder."""
+    if os.name == "nt":
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Azimuth"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Azimuth"
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "azimuth"
+
+
+def install_id(root: Path) -> str:
+    """Separate copies of Azimuth on one computer get separate environments."""
+    key = str(root).lower() if os.name == "nt" else str(root)
+    return f"{root.name[:20]}-{hashlib.sha256(key.encode()).hexdigest()[:10]}"
+
+
+def writable(folder: Path) -> bool:
+    try:
+        probe = folder / f".azimuth-write-test-{os.getpid()}"
+        probe.write_text("")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+ROOT = find_app_root(HERE.parent)
 REQUIREMENTS = ROOT / "requirements.txt"
+INSTALL_HOME = user_home() / install_id(ROOT)
+VENV_DIR = INSTALL_HOME / "venv"
 DEPS_MARKER = VENV_DIR / ".azimuth-deps"
+# Settings and chats live with the app when its folder is writable, else in the per-user folder.
+DATA_IN_ROOT = writable(ROOT)
+ENV_FILE = (ROOT if DATA_IN_ROOT else INSTALL_HOME) / ".env"
+DATABASE_FILE = None if DATA_IN_ROOT else INSTALL_HOME / "azimuth.db"
 
 WIZARD_PORTS = range(8765, 8785)
 APP_PORTS = range(8000, 8020)
@@ -189,6 +235,7 @@ def merge_env(text: str, updates: dict[str, str | None]) -> str:
 
 def write_env(updates: dict[str, str | None], path: Path | None = None) -> None:
     path = path or ENV_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
     text = merge_env(read_env_text(path), updates)
     tmp = path.with_name(path.name + ".tmp")
     # Created owner-only (0600 on macOS/Linux) before any key is written into it.
@@ -219,16 +266,12 @@ def public_config(env: dict[str, str]) -> dict:
 # ---------------------------------------------------------------- environment checks
 
 def app_problem() -> str | None:
-    """Why this folder can't run Azimuth (e.g. setup started from the build folder), or None."""
-    if REQUIREMENTS.exists() and (ROOT / "app" / "main.py").exists():
+    """Why Azimuth can't be set up from here (its app files weren't found nearby), or None."""
+    if is_app_dir(ROOT):
         return None
-    nested = ROOT / "Azimuth"
-    if (nested / "app" / "main.py").exists():
-        return ("You started setup from the wrong folder. Close this window, open the Azimuth folder "
-                f"at {nested}, and double-click \"Start Azimuth\" there.")
-    return ("Azimuth's app files aren't in this folder (app/ and requirements.txt are missing). "
-            "Unzip Azimuth-Local.zip again, open the Azimuth folder it creates, and double-click "
-            "\"Start Azimuth\" there.")
+    return ("Setup couldn't find Azimuth's app files (app/ and requirements.txt) near this setup program. "
+            "If you opened Start Azimuth from inside the zip, first extract it: right-click "
+            "Azimuth-Local.zip, choose Extract All, then run Start Azimuth from the extracted folder.")
 
 
 def require_app() -> None:
@@ -418,7 +461,8 @@ class AppServer:
             if port is None:
                 raise UserError(f"Ports {APP_PORTS.start}-{APP_PORTS.stop - 1} are all in use. "
                                 "Close other local servers and try again.")
-            env = child_env({**read_env(), "APP_URL": f"http://localhost:{port}"})
+            location = {"DATABASE_URL": f"sqlite:///{DATABASE_FILE.as_posix()}"} if DATABASE_FILE else {}
+            env = child_env({**location, **read_env(), "APP_URL": f"http://localhost:{port}"})
             cmd = [str(venv_python()), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)]
             if not self.job.start([("Starting Azimuth", cmd, "Check the log above for the error.")], env=env):
                 raise UserError("Azimuth is still shutting down. Try again in a few seconds.")
@@ -607,6 +651,9 @@ class Wizard:
             "python": {"version": platform.python_version(), "executable": sys.executable},
             "os": os_name(),
             "root": str(ROOT),
+            "venv": str(VENV_DIR),
+            "env_file": str(ENV_FILE),
+            "data_in_root": DATA_IN_ROOT,
             "problem": app_problem(),
             "deps": {"installed": deps_installed(), "job": self.install.status},
             "configured": ENV_FILE.exists(),
@@ -624,6 +671,7 @@ class Wizard:
             return
         require_app()                         # before .venv is created in the wrong place
         DEPS_MARKER.unlink(missing_ok=True)   # half-replaced packages must not count as installed
+        VENV_DIR.parent.mkdir(parents=True, exist_ok=True)
         steps = []
         if not venv_python().exists():
             create = [sys.executable, "-m", "venv", str(VENV_DIR)] + (["--clear"] if VENV_DIR.exists() else [])

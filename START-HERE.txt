@@ -53,10 +53,19 @@ NEXT TIME
 
 WHERE YOUR DATA LIVES
 ---------------------
-  .env           your API keys. Private: never share, email, or commit this file.
-  data/          your account and chat history (SQLite).
-  .venv/         installed packages.
-  Delete the Azimuth folder to remove all of it.
+  Put the Azimuth folder anywhere: Desktop, Documents, a USB stick, a network or
+  synced drive. No admin rights are needed. Setup's first screen shows exactly
+  where things go:
+
+  Packages       in your user folder, not the Azimuth folder:
+                   Windows  %LOCALAPPDATA%\Azimuth
+                   macOS    ~/Library/Application Support/Azimuth
+                   Linux    ~/.local/share/azimuth
+  .env, data/    your API keys and chats, kept in the Azimuth folder. If that
+                 folder is read-only, they're kept in the user folder above instead.
+                 .env is private: never share, email, or commit it.
+
+  To remove Azimuth completely, delete the Azimuth folder and the user folder above.
 
   What leaves your computer: messages you send go to the model the policy picks
   (Anthropic for Claude, GenAI.mil, or nowhere for Ollama). Nothing else does.

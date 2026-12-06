@@ -34,8 +34,8 @@
         <li><button data-step="2"><span class="num">3</span><span><b>Connect</b><small>Your API keys</small></span></button></li>
         <li><button data-step="3"><span class="num">4</span><span><b>Launch</b><small>Start chatting</small></span></button></li>
       </ol>
-      <p class="rail-note">Everything stays on this computer. Your keys are saved only to
-        <code>.env</code> in the Azimuth folder.</p>
+      <p class="rail-note">Everything stays on this computer. Your keys are saved only to a private
+        <code>.env</code> file on it.</p>
     </nav>
 
     <section class="panel">
@@ -64,8 +64,9 @@
       <!-- Step 2: install -->
       <div class="step" data-panel="1" hidden>
         <h1>Install dependencies</h1>
-        <p class="lead">Setup creates a private Python environment in the <code>.venv</code> folder and downloads
-          Azimuth's packages into it. Nothing is installed system-wide, and deleting the Azimuth folder removes everything.</p>
+        <p class="lead">Setup creates a private Python environment for Azimuth in your user folder and downloads
+          its packages into it. Nothing is installed system-wide and no admin rights are needed. Step 1 shows exactly
+          where everything goes.</p>
         <div class="status-row">
           <span id="installPill" class="pill">Not installed</span>
           <button id="installBtn" class="btn-primary">Install dependencies</button>

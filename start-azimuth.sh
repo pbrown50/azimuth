@@ -35,8 +35,17 @@ if ! PY="$(find_python)"; then
   pause_then_exit 1
 fi
 
+SETUP="onboarding/onboard.py"
+[ -f "$SETUP" ] || [ ! -f "Azimuth/$SETUP" ] || SETUP="Azimuth/$SETUP"
+if [ ! -f "$SETUP" ]; then
+  echo
+  echo "  Azimuth's files aren't next to this launcher."
+  echo "  Unzip the whole Azimuth-Local.zip, then run Start Azimuth from the extracted Azimuth folder."
+  pause_then_exit 1
+fi
+
 echo "Starting Azimuth setup with $PY..."
-"$PY" onboarding/onboard.py "$@"
+"$PY" "$SETUP" "$@"
 status=$?
 [ "$status" -ne 0 ] && pause_then_exit "$status"
 exit "$status"

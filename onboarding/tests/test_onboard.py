@@ -118,34 +118,79 @@ class ScanLinksTests(unittest.TestCase):
         self.assertEqual(server.links, [])
 
 
-class AppProblemTests(unittest.TestCase):
-    def layout(self, tmp: Path, nested: bool) -> dict:
-        target = tmp / "Azimuth" if nested else tmp
-        (target / "app").mkdir(parents=True)
-        (target / "app" / "main.py").write_text("")
-        (target / "requirements.txt").write_text("")
-        return {"ROOT": tmp, "REQUIREMENTS": tmp / "requirements.txt"}
+def make_app(folder: Path) -> Path:
+    (folder / "app").mkdir(parents=True)
+    (folder / "app" / "main.py").write_text("")
+    (folder / "requirements.txt").write_text("")
+    return folder
 
-    def check(self, tmp: Path, nested: bool) -> str | None:
-        with mock.patch.multiple(onboard, **self.layout(tmp, nested)):
-            return onboard.app_problem()
 
-    def test_complete_folder_has_no_problem(self):
+class LocationTests(unittest.TestCase):
+    """Setup must work wherever the Azimuth folder is put, on any computer."""
+
+    def test_finds_app_next_to_launcher(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIsNone(self.check(Path(tmp), nested=False))
+            root = make_app(Path(tmp) / "Azimuth")
+            self.assertEqual(onboard.find_app_root(root), root)
 
-    def test_build_folder_points_to_nested_copy(self):
+    def test_finds_app_nested_beside_or_above(self):
         with tempfile.TemporaryDirectory() as tmp:
-            problem = self.check(Path(tmp), nested=True)
-        self.assertIn("wrong folder", problem)
-        self.assertIn(str(Path(tmp) / "Azimuth"), problem)
+            base = Path(tmp)
+            nested = make_app(base / "outer" / "Azimuth")
+            self.assertEqual(onboard.find_app_root(base / "outer"), nested)
+            sibling = make_app(base / "copy2")
+            (base / "launchers").mkdir()
+            self.assertEqual(onboard.find_app_root(base / "launchers"), sibling)
+            (sibling / "onboarding").mkdir()
+            self.assertEqual(onboard.find_app_root(sibling / "onboarding"), sibling)
 
-    def test_install_refused_without_app(self):
+    def test_missing_app_explains_extract_all(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp)
+            with mock.patch.object(onboard, "ROOT", onboard.find_app_root(empty)):
+                problem = onboard.app_problem()
+        self.assertIn("Extract All", problem)
+
+    def test_each_copy_gets_its_own_environment(self):
+        a, b = Path("/x/Azimuth"), Path("/y/Azimuth")
+        self.assertNotEqual(onboard.install_id(a), onboard.install_id(b))
+        self.assertEqual(onboard.install_id(a), onboard.install_id(Path("/x/Azimuth")))
+
+    def test_packages_live_outside_the_azimuth_folder(self):
+        self.assertNotIn(onboard.ROOT, onboard.VENV_DIR.parents)
+        self.assertIn(onboard.user_home(), onboard.VENV_DIR.parents)
+
+    def test_writable_detects_read_only_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(onboard.writable(Path(tmp)))
+            self.assertFalse(onboard.writable(Path(tmp) / "does-not-exist"))
+
+    def test_read_only_folder_moves_database_to_user_folder(self):
+        captured = {}
         with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.multiple(onboard, ROOT=Path(tmp), REQUIREMENTS=Path(tmp) / "requirements.txt"):
+                mock.patch.multiple(onboard, DATABASE_FILE=Path(tmp) / "azimuth.db", ENV_FILE=Path(tmp) / ".env"), \
+                mock.patch.object(onboard, "deps_installed", return_value=True), \
+                mock.patch.object(onboard, "app_problem", return_value=None), \
+                mock.patch.object(onboard.Job, "start", lambda self, steps, env=None, on_success=None:
+                                  captured.update(env=env) or True), \
+                mock.patch.object(onboard.AppServer, "_watch", lambda *a: None):
+            onboard.AppServer().start()
+        self.assertEqual(captured["env"]["DATABASE_URL"], f"sqlite:///{(Path(tmp) / 'azimuth.db').as_posix()}")
+
+    def test_install_refused_without_app_and_creates_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.multiple(onboard, ROOT=Path(tmp), REQUIREMENTS=Path(tmp) / "requirements.txt",
+                                    VENV_DIR=Path(tmp) / "home" / "venv",
+                                    DEPS_MARKER=Path(tmp) / "home" / "venv" / ".azimuth-deps"):
             with self.assertRaises(onboard.UserError):
                 onboard.Wizard().start_install()
-            self.assertFalse((Path(tmp) / ".venv").exists())
+            self.assertFalse((Path(tmp) / "home").exists())
+
+    def test_env_file_folder_is_created_on_save(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "new" / "dir" / ".env"
+            onboard.write_env({"OLLAMA_MODEL": "qwen2.5:7b"}, path)
+            self.assertEqual(onboard.read_env(path), {"OLLAMA_MODEL": "qwen2.5:7b"})
 
 
 class LifecycleTests(unittest.TestCase):

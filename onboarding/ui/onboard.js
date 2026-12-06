@@ -108,12 +108,15 @@ function renderChecks(s) {
     el('div', {}, el('b', {}, title), el('span', { class: 'd' }, detail)));
   $('[data-panel="0"] [data-next]').disabled = Boolean(s.problem);
   if (s.problem) {
-    $('#checks').replaceChildren(item('err', 'Wrong folder', s.problem));
+    $('#checks').replaceChildren(item('err', 'Azimuth files not found', s.problem));
     return;
   }
   $('#checks').replaceChildren(
     item('ok', `Python ${s.python.version}`, `Found at ${s.python.executable}`),
     item('info', `${s.os} · Azimuth folder`, s.root),
+    item('info', 'Where setup stores things',
+      `Packages: ${s.venv}. Settings: ${s.env_file}` +
+      (s.data_in_root ? '' : ' (the Azimuth folder is read-only, so your settings and chats are kept here instead).')),
     s.deps.installed
       ? item('ok', 'Dependencies installed', 'Already set up in .venv. You can skip ahead.')
       : item('info', 'Dependencies not installed yet', 'The next step downloads them.'),
